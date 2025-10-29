@@ -1,0 +1,75 @@
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model Style {
+  id    String @id @default(cuid())
+  name  String @unique // The style name, e.g., "666765"
+  rolls Roll[]
+  rules Rule[]
+}
+
+model Roll {
+  id             String  @id @default(cuid())
+  style          Style   @relation(fields: [styleId], references: [id])
+  styleId        String
+  rollId         String  @unique // "011" - Unique per roll as per PRD
+  fabricWidth    Float
+  widthShrinkage Float // Can be positive or negative
+  length         Float // Length in meters
+  location       String
+  isBalance      Boolean @default(false) // To prioritize balance rolls
+  categorized    CategorizedRoll[]
+
+  @@index([styleId])
+}
+
+model Rule {
+  id                    String @id @default(cuid())
+  style                 Style  @relation(fields: [styleId], references: [id])
+  styleId               String
+  widthToleranceMin     Float
+  widthToleranceMax     Float
+  shrinkageToleranceMin Float
+  shrinkageToleranceMax Float
+  categorized           CategorizedRoll[]
+
+  @@index([styleId])
+}
+
+model CategorizedRoll {
+  id        String   @id @default(cuid())
+  rule      Rule     @relation(fields: [ruleId], references: [id])
+  ruleId    String   @map("ruleId")
+  roll      Roll     @relation(fields: [rollId], references: [id])
+  rollId    String   @map("rollId")
+  createdAt DateTime @default(now()) @map("createdAt")
+
+  @@unique([ruleId, rollId])
+  @@index([ruleId])
+  @@index([rollId])
+  @@map("categorizedroll")
+}
+
+model AllocationLog {
+  id             String   @id @default(cuid())
+  styleName      String
+  rollIdUsed     String
+  lengthConsumed Float
+  balanceLength  Float    @default(0)
+  createdAt      DateTime @default(now())
+}
